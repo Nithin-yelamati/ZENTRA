@@ -193,6 +193,9 @@ impl Link {
         host: Arc<dyn Host>,
         events: mpsc::UnboundedSender<LinkEvent>,
     ) -> Result<Link, String> {
+        // ring keeps the Windows build free of CMake/NASM (aws-lc-rs needs them). rustls marks it
+        // deprecated only because it lacks post-quantum key exchange; classical ECDHE is still used.
+        #[allow(deprecated)]
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let algs = provider.signature_verification_algorithms;
         let cfg = rustls::ServerConfig::builder_with_provider(provider)
