@@ -6,6 +6,16 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Lets the repo owner start a release from the Actions tab ("Run workflow").
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag to create, e.g. v1.0.0-beta.1 (a hyphen makes it a pre-release)"
+        required: true
+        default: v1.0.0-beta.1
+
+env:
+  TAG: ${{ inputs.version || github.ref_name }}
 
 permissions:
   contents: read
@@ -25,7 +35,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew --no-daemon :protocol:test :app:assembleRelease
-      - run: cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/ZENTRA-${GITHUB_REF_NAME}-android.apk"
+      - run: cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/ZENTRA-${TAG}-android.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -50,7 +60,7 @@ jobs:
       - working-directory: desktop
         run: npx tauri build
       - shell: bash
-        run: cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe "$RUNNER_TEMP/ZENTRA-${GITHUB_REF_NAME}-windows-setup.exe"
+        run: cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe "$RUNNER_TEMP/ZENTRA-${TAG}-windows-setup.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: installer
@@ -73,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           flags=""
-          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* $flags \
-            --title "ZENTRA $GITHUB_REF_NAME" \
+          case "$TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$TAG" dist/* $flags --target "$GITHUB_SHA" \
+            --title "ZENTRA $TAG" \
             --notes-file docs/release/RELEASE_NOTES.md
