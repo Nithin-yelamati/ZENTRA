@@ -1,0 +1,11 @@
+[package]
+name = "zentra-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+license = "MIT"
+description = "Platform-independent security core for the ZENTRA desktop companion: path guard, command allowlist, rate limiting, transfer manifests."
+publish = false
+
+# Intentionally no dependencies (ADR-007). Hashing and TLS live in the Tauri crate.
+[dependencies]

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-preview/
+target/
+*.log
+.DS_Store
+# Android
+.gradle/
+local.properties
+*.keystore
+*.jks
+build/
+# Tauri
+desktop/src-tauri/target/

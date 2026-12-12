@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ZENTRA design tokens. Semantic colours switch with the theme; module accents stay fixed. */
+@theme inline {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Roboto", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+
+  --color-bg: var(--z-bg);
+  --color-surface: var(--z-surface);
+  --color-sunken: var(--z-sunken);
+  --color-line: var(--z-line);
+  --color-ink: var(--z-ink);
+  --color-ink-2: var(--z-ink-2);
+  --color-ink-3: var(--z-ink-3);
+
+  --color-blue: #2f6bff;
+  --color-blue-soft: var(--z-blue-soft);
+  --color-violet: #7a5af8;
+  --color-violet-soft: var(--z-violet-soft);
+  --color-teal: #0e9f9a;
+  --color-teal-soft: var(--z-teal-soft);
+  --color-coral: #f2685a;
+  --color-coral-soft: var(--z-coral-soft);
+
+  --color-ok: #12a150;
+  --color-warn: #c98a00;
+  --color-bad: #e5484d;
+
+  --radius-card: 16px;
+  --radius-panel: 18px;
+  --radius-control: 10px;
+  --shadow-panel: 0 1px 2px rgb(23 32 51 / 0.05), 0 8px 24px -12px rgb(23 32 51 / 0.18);
+}
+
+:root {
+  --z-bg: #f5f7fb;
+  --z-surface: #ffffff;
+  --z-sunken: #eef1f7;
+  --z-line: #e1e6ef;
+  --z-ink: #172033;
+  --z-ink-2: #4a5568;
+  --z-ink-3: #7a8599;
+  --z-blue-soft: #e8efff;
+  --z-violet-soft: #f0ecff;
+  --z-teal-soft: #e2f5f4;
+  --z-coral-soft: #fdeceA;
+  color-scheme: light;
+}
+
+.dark {
+  --z-bg: #0f1420;
+  --z-surface: #161d2d;
+  --z-sunken: #121826;
+  --z-line: #263046;
+  --z-ink: #e8ecf4;
+  --z-ink-2: #aab3c5;
+  --z-ink-3: #7b869c;
+  --z-blue-soft: #1a2747;
+  --z-violet-soft: #241f44;
+  --z-teal-soft: #11302f;
+  --z-coral-soft: #3a1f1f;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--z-bg);
+  color: var(--z-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 2px solid #2f6bff; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}

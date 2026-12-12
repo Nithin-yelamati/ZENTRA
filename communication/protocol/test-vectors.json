@@ -1,0 +1,41 @@
+{
+  "description": "ZENTRA v1 pairing vectors. nC/nS are raw nonce bytes in hex (base64url on the wire).",
+  "pairing": [
+    {
+      "label": "alpha",
+      "nC": "d238ad89ef143b302b0bfcd699ffb11171d95d0aa88e6a8099740aeecd000b30",
+      "nS": "c95fea687ef4e48591c84235dc18d90d904f69c18ca5caf84a9613d450164b45",
+      "fpC": "5dd8eae5b0dda914b6d0e3cb92558c35c48045bd05039c1ad69cdcadad2d3d69",
+      "fpS": "b5b6edd94b7e7c330c317da5bbc0458e6440d134c8b57dd39c83eff089e9372e",
+      "commit": "e031cbf5f9442e6f3f1b806353cf733adb3cd0b82ef7dc501c797950375d85cc",
+      "sas": "722405"
+    },
+    {
+      "label": "beta",
+      "nC": "bf795b7c6e739b5701b320295527e8e49cbd2e7ce9e364581b066b76a50df8b4",
+      "nS": "1389b801ab184941f2725776d3e57cfe6042ba01df12c028fe1ce0903cca317a",
+      "fpC": "644e237b4d8481d7b1ef612d1cbc0141a436e33dcb9c8ba3f04fe17a6fa5d81d",
+      "fpS": "0fb506866f8bb901f9e2c42ec4408cf4314bacac78c7980e6d5414d8c8274311",
+      "commit": "b6728847aafe4c9442b60b770c975c923e14993fb23e6b414617629dc5afea6c",
+      "sas": "004424"
+    },
+    {
+      "label": "gamma",
+      "nC": "fad8c07c5f1a18649fe51af5d003af94aa2c95de4b5583ba5759223827157e3e",
+      "nS": "2247f8318cceff08e698cbd7a8ee31148603e74bfd92fd32b867c10435af99a6",
+      "fpC": "a39a6b0c0780289dc001abf022ae0f012a1037c463a0e9077f6326aa97b7a8f9",
+      "fpS": "386caee3a4d1e1e7746e38a3a65a400cc9e00d77a39803df54e5613d68914682",
+      "commit": "61118e0b739863047b6fa159215bfe674af3703626fa56c536dc385fb56ea0d3",
+      "sas": "335843"
+    },
+    {
+      "label": "delta",
+      "nC": "d596a8742bb3d8e9db2dbbf21447ba61b5de8819aa2a13a2124eb3c9d473e28d",
+      "nS": "e6382bf46b76da22681d53dc086f59b61ba3e565932836efb4dbccbc62d763a6",
+      "fpC": "90a2bbd83b7ba829dbbf4c836dbb674fd1b3c0cb30791dcce533507e2fcecd96",
+      "fpS": "58a3261b8f61f19c1c23e6ef32647d9f79a791a1fd188b2c7acdc1c115c1586c",
+      "commit": "8a8516331d725717b9bb0edce3fe9b6060870ce878071058b66b28f7fd0d4d23",
+      "sas": "746479"
+    }
+  ]
+}

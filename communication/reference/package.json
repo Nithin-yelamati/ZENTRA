@@ -1,0 +1,22 @@
+{
+  "name": "@zentra/protocol-reference",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Executable reference and conformance oracle for the ZENTRA v1 protocol. Not shipped.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "tsx --test --test-timeout=10000 test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "vectors": "tsx scripts/gen-vectors.ts"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.12",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT"
+}
