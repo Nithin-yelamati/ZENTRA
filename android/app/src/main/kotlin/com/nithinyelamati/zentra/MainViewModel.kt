@@ -45,6 +45,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var stopJob: Job? = null
 
+    /** The last minute of samples, for the CPU and network graphs. */
+    private val _cpuHistory = MutableStateFlow<List<Float>>(emptyList())
+    val cpuHistory = _cpuHistory.asStateFlow()
+    private val _netHistory = MutableStateFlow<List<Pair<Long, Long>>>(emptyList())
+    val netHistory = _netHistory.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            link.metrics.collect { m ->
+                if (m != null) {
+                    _cpuHistory.value = (_cpuHistory.value + m.cpu.toFloat()).takeLast(60)
+                    _netHistory.value = (_netHistory.value + (m.netRx to m.netTx)).takeLast(60)
+                }
+            }
+        }
+    }
+
     fun onStart() {
         stopJob?.cancel()
         if (_screen.value == Screen.CONNECT) discovery.start()
@@ -154,6 +171,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setTheme(t: ThemePref) = prefs.update { it.copy(theme = t) }
 
     fun setKeepScreenOn(on: Boolean) = prefs.update { it.copy(keepScreenOn = on) }
+
+    fun setDeskMode(on: Boolean) = prefs.update { it.copy(deskMode = on) }
 
     fun forgetPc() {
         link.disconnect()

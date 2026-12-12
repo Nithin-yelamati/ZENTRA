@@ -72,6 +72,14 @@ fun SettingsScreen(vm: MainViewModel) {
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
+                            Text("Desk panel mode", style = MaterialTheme.typography.bodyLarge)
+                            Text("Landscape and full screen, for a phone lying sideways on your desk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = settings.deskMode, onCheckedChange = vm::setDeskMode)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
                             Text("Keep screen on while connected", style = MaterialTheme.typography.bodyLarge)
                             Text("Useful when the phone sits on your desk as a panel.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

@@ -18,16 +18,19 @@ import kotlinx.serialization.json.put
 
 enum class ThemePref { LIGHT, DARK, SYSTEM }
 
-enum class Widget(val title: String, val wide: Boolean) {
-    CPU("CPU", false),
-    MEMORY("Memory", false),
-    NETWORK("Network", false),
-    STORAGE("Storage", true),
-    VOLUME("Volume", true),
-    MEDIA("Media", true),
-    BUTTONS("My buttons", true),
-    APPS("Apps", true),
-    MACROS("Macros", true),
+/** Stats sit in the left pane of the landscape panel, controls in the right pane. */
+enum class WidgetGroup { STATS, CONTROLS }
+
+enum class Widget(val title: String, val group: WidgetGroup) {
+    CPU("CPU", WidgetGroup.STATS),
+    MEMORY("Memory", WidgetGroup.STATS),
+    NETWORK("Network", WidgetGroup.STATS),
+    STORAGE("Storage", WidgetGroup.STATS),
+    MEDIA("Media", WidgetGroup.CONTROLS),
+    VOLUME("Volume", WidgetGroup.CONTROLS),
+    BUTTONS("My buttons", WidgetGroup.CONTROLS),
+    APPS("Apps", WidgetGroup.CONTROLS),
+    MACROS("Macros", WidgetGroup.CONTROLS),
 }
 
 data class WidgetSlot(val widget: Widget, val visible: Boolean)
@@ -44,6 +47,8 @@ data class CustomButton(val id: String, val label: String, val accent: Accent, v
 data class Settings(
     val theme: ThemePref = ThemePref.SYSTEM,
     val keepScreenOn: Boolean = true,
+    /** Desk panel mode: landscape, full screen. */
+    val deskMode: Boolean = true,
     val layout: List<WidgetSlot> = Widget.entries.map { WidgetSlot(it, true) },
     val buttons: List<CustomButton> = emptyList(),
     val pc: PairedPc? = null,
@@ -89,7 +94,7 @@ class Prefs(context: Context) {
             val fp = str(o, "fp") ?: return@let null
             PairedPc(host, o["port"]?.jsonPrimitive?.intOrNull ?: 47800, fp, str(o, "name") ?: host)
         }
-        return Settings(theme, sp.getBoolean("keepScreenOn", d.keepScreenOn), layout, buttons, pc)
+        return Settings(theme, sp.getBoolean("keepScreenOn", d.keepScreenOn), sp.getBoolean("deskMode", d.deskMode), layout, buttons, pc)
     }
 
     private fun save(s: Settings) {
@@ -101,6 +106,7 @@ class Prefs(context: Context) {
         sp.edit()
             .putString("theme", s.theme.name)
             .putBoolean("keepScreenOn", s.keepScreenOn)
+            .putBoolean("deskMode", s.deskMode)
             .putString("layout", layout.toString())
             .putString("buttons", buttons.toString())
             .apply { if (pc == null) remove("pc") else putString("pc", pc.toString()) }
