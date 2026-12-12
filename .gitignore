@@ -12,3 +12,12 @@ local.properties
 build/
 # Tauri
 desktop/src-tauri/target/
+coverage/
+# Secrets and local environment files: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx

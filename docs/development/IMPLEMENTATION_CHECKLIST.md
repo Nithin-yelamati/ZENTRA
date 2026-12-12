@@ -7,7 +7,8 @@ Per rule 15, nothing is marked ✅ without passing tests.
 - ✅ Environment inspected (`ENVIRONMENT.md`)
 - ✅ Architecture, decisions, risks, threat model, protocol spec
 - ✅ Monorepo structure
-- ⬜ Verify Android Gradle/AGP/Compose BOM and Tauri 2 versions on a networked dev machine (`scripts/check-env.ps1`)
+- ⬜ Verify Android Gradle/AGP/Compose BOM and Tauri 2 versions on a networked dev machine
+- 🟡 Codespaces dev container and CI workflows added (`docs/development/CLOUD_DEVELOPMENT.md`). See the Actions tab for actual run results
 
 ## Phase 2 — Design system
 - ✅ Colour, type, radius, spacing and shadow tokens (light and dark)

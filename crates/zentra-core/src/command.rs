@@ -53,7 +53,10 @@ impl fmt::Display for CommandError {
 impl std::error::Error for CommandError {}
 
 fn is_id(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    !s.is_empty()
+        && s.len() <= 32
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 fn only_fields(fields: &[(&str, Value)], allowed: &[&str]) -> Result<(), CommandError> {
@@ -66,7 +69,11 @@ fn only_fields(fields: &[(&str, Value)], allowed: &[&str]) -> Result<(), Command
 }
 
 fn get<'a>(fields: &'a [(&str, Value)], key: &'static str) -> Result<&'a Value, CommandError> {
-    fields.iter().find(|(k, _)| *k == key).map(|(_, v)| v).ok_or(CommandError::Missing(key))
+    fields
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, v)| v)
+        .ok_or(CommandError::Missing(key))
 }
 
 impl Command {
@@ -166,16 +173,24 @@ pub const MAX_MACRO_DELAY_MS: u32 = 10_000;
 impl Policy {
     pub fn add_app(&mut self, id: &str, entry: AppEntry) -> Result<(), CommandError> {
         if !is_id(id) {
-            return Err(CommandError::BadAllowlistEntry("id must match [a-z0-9-]{1,32}"));
+            return Err(CommandError::BadAllowlistEntry(
+                "id must match [a-z0-9-]{1,32}",
+            ));
         }
         if !entry.exe.is_absolute() {
-            return Err(CommandError::BadAllowlistEntry("exe must be an absolute path"));
+            return Err(CommandError::BadAllowlistEntry(
+                "exe must be an absolute path",
+            ));
         }
         if entry.display_name.trim().is_empty() || entry.display_name.len() > 64 {
-            return Err(CommandError::BadAllowlistEntry("display name must be 1–64 chars"));
+            return Err(CommandError::BadAllowlistEntry(
+                "display name must be 1–64 chars",
+            ));
         }
         if entry.args.len() > 16 || entry.args.iter().any(|a| a.len() > 512 || a.contains('\0')) {
-            return Err(CommandError::BadAllowlistEntry("too many or invalid arguments"));
+            return Err(CommandError::BadAllowlistEntry(
+                "too many or invalid arguments",
+            ));
         }
         self.apps.insert(id.to_string(), entry);
         Ok(())
@@ -184,7 +199,11 @@ impl Policy {
     pub fn remove_app(&mut self, id: &str) {
         self.apps.remove(id);
         // Macros referencing a removed app become invalid rather than silently skipping.
-        self.macros.retain(|_, steps| !steps.iter().any(|s| matches!(s, MacroStep::Launch(a) if a == id)));
+        self.macros.retain(|_, steps| {
+            !steps
+                .iter()
+                .any(|s| matches!(s, MacroStep::Launch(a) if a == id))
+        });
     }
 
     pub fn add_macro(&mut self, id: &str, steps: Vec<MacroStep>) -> Result<(), CommandError> {
@@ -196,11 +215,17 @@ impl Policy {
         }
         for s in &steps {
             match s {
-                MacroStep::Volume(v) if *v > 100 => return Err(CommandError::BadMacro("volume out of range")),
-                MacroStep::Launch(a) if !self.apps.contains_key(a) => {
-                    return Err(CommandError::BadMacro("macro launches an app that is not allowlisted"))
+                MacroStep::Volume(v) if *v > 100 => {
+                    return Err(CommandError::BadMacro("volume out of range"))
                 }
-                MacroStep::DelayMs(d) if *d > MAX_MACRO_DELAY_MS => return Err(CommandError::BadMacro("delay too long")),
+                MacroStep::Launch(a) if !self.apps.contains_key(a) => {
+                    return Err(CommandError::BadMacro(
+                        "macro launches an app that is not allowlisted",
+                    ))
+                }
+                MacroStep::DelayMs(d) if *d > MAX_MACRO_DELAY_MS => {
+                    return Err(CommandError::BadMacro("delay too long"))
+                }
                 _ => {}
             }
         }
@@ -216,7 +241,10 @@ impl Policy {
             Command::Media(a) => vec![Action::Media(*a)],
             Command::LaunchApp(id) => vec![Action::Launch(self.plan(id)?)],
             Command::RunMacro(id) => {
-                let steps = self.macros.get(id).ok_or_else(|| CommandError::NotAllowlisted(id.clone()))?;
+                let steps = self
+                    .macros
+                    .get(id)
+                    .ok_or_else(|| CommandError::NotAllowlisted(id.clone()))?;
                 steps
                     .iter()
                     .map(|s| {
@@ -234,8 +262,14 @@ impl Policy {
     }
 
     fn plan(&self, id: &str) -> Result<LaunchPlan, CommandError> {
-        let e = self.apps.get(id).ok_or_else(|| CommandError::NotAllowlisted(id.to_string()))?;
-        Ok(LaunchPlan { exe: e.exe.clone(), args: e.args.clone() })
+        let e = self
+            .apps
+            .get(id)
+            .ok_or_else(|| CommandError::NotAllowlisted(id.to_string()))?;
+        Ok(LaunchPlan {
+            exe: e.exe.clone(),
+            args: e.args.clone(),
+        })
     }
 }
 
@@ -248,20 +282,41 @@ mod tests {
     }
 
     fn abs(p: &str) -> PathBuf {
-        if cfg!(windows) { PathBuf::from(format!("C:\\{p}")) } else { PathBuf::from(format!("/{p}")) }
+        if cfg!(windows) {
+            PathBuf::from(format!("C:\\{p}"))
+        } else {
+            PathBuf::from(format!("/{p}"))
+        }
     }
 
     fn policy() -> Policy {
         let mut p = Policy::default();
-        p.add_app("vscode", AppEntry { display_name: "VS Code".into(), exe: abs("code.exe"), args: vec![] }).unwrap();
+        p.add_app(
+            "vscode",
+            AppEntry {
+                display_name: "VS Code".into(),
+                exe: abs("code.exe"),
+                args: vec![],
+            },
+        )
+        .unwrap();
         p
     }
 
     #[test]
     fn parses_valid_commands() {
-        assert_eq!(Command::parse("pc.volume.set", &[("level", Value::Int(40))]), Ok(Command::VolumeSet(40)));
-        assert_eq!(Command::parse("pc.media", &[("action", s("next"))]), Ok(Command::Media(MediaAction::Next)));
-        assert_eq!(Command::parse("pc.app.launch", &[("appId", s("vscode"))]), Ok(Command::LaunchApp("vscode".into())));
+        assert_eq!(
+            Command::parse("pc.volume.set", &[("level", Value::Int(40))]),
+            Ok(Command::VolumeSet(40))
+        );
+        assert_eq!(
+            Command::parse("pc.media", &[("action", s("next"))]),
+            Ok(Command::Media(MediaAction::Next))
+        );
+        assert_eq!(
+            Command::parse("pc.app.launch", &[("appId", s("vscode"))]),
+            Ok(Command::LaunchApp("vscode".into()))
+        );
     }
 
     #[test]
@@ -271,19 +326,31 @@ mod tests {
         assert!(Command::parse("pc.volume.set", &[]).is_err());
         assert!(Command::parse("pc.media", &[("action", s("shutdown"))]).is_err());
         assert_eq!(
-            Command::parse("pc.app.launch", &[("appId", s("vscode")), ("args", s("--evil"))]),
+            Command::parse(
+                "pc.app.launch",
+                &[("appId", s("vscode")), ("args", s("--evil"))]
+            ),
             Err(CommandError::Unexpected("args".into()))
         );
         assert!(Command::parse("pc.app.launch", &[("appId", s("C:\\Windows\\cmd.exe"))]).is_err());
         assert!(Command::parse("pc.app.launch", &[("appId", s("cmd & calc"))]).is_err());
-        assert_eq!(Command::parse("shell.exec", &[]), Err(CommandError::UnknownType("shell.exec".into())));
+        assert_eq!(
+            Command::parse("shell.exec", &[]),
+            Err(CommandError::UnknownType("shell.exec".into()))
+        );
     }
 
     #[test]
     fn launch_requires_allowlist_and_uses_stored_args_only() {
         let p = policy();
         let actions = p.authorize(&Command::LaunchApp("vscode".into())).unwrap();
-        assert_eq!(actions, vec![Action::Launch(LaunchPlan { exe: abs("code.exe"), args: vec![] })]);
+        assert_eq!(
+            actions,
+            vec![Action::Launch(LaunchPlan {
+                exe: abs("code.exe"),
+                args: vec![]
+            })]
+        );
         assert_eq!(
             p.authorize(&Command::LaunchApp("notepad".into())),
             Err(CommandError::NotAllowlisted("notepad".into()))
@@ -293,22 +360,44 @@ mod tests {
     #[test]
     fn allowlist_entries_are_validated() {
         let mut p = Policy::default();
-        let rel = AppEntry { display_name: "x".into(), exe: PathBuf::from("code.exe"), args: vec![] };
+        let rel = AppEntry {
+            display_name: "x".into(),
+            exe: PathBuf::from("code.exe"),
+            args: vec![],
+        };
         assert!(p.add_app("x", rel).is_err());
-        let ok = AppEntry { display_name: "x".into(), exe: abs("x.exe"), args: vec![] };
+        let ok = AppEntry {
+            display_name: "x".into(),
+            exe: abs("x.exe"),
+            args: vec![],
+        };
         assert!(p.add_app("Bad Id", ok.clone()).is_err());
-        let nul = AppEntry { args: vec!["a\0b".into()], ..ok };
+        let nul = AppEntry {
+            args: vec!["a\0b".into()],
+            ..ok
+        };
         assert!(p.add_app("x", nul).is_err());
     }
 
     #[test]
     fn macros_only_reference_allowlisted_apps() {
         let mut p = policy();
-        assert!(p.add_macro("work", vec![MacroStep::Launch("notepad".into())]).is_err());
-        assert!(p.add_macro("work", vec![MacroStep::DelayMs(60_000)]).is_err());
+        assert!(p
+            .add_macro("work", vec![MacroStep::Launch("notepad".into())])
+            .is_err());
+        assert!(p
+            .add_macro("work", vec![MacroStep::DelayMs(60_000)])
+            .is_err());
         assert!(p.add_macro("work", vec![]).is_err());
-        p.add_macro("work", vec![MacroStep::Volume(20), MacroStep::Launch("vscode".into()), MacroStep::Media(MediaAction::PlayPause)])
-            .unwrap();
+        p.add_macro(
+            "work",
+            vec![
+                MacroStep::Volume(20),
+                MacroStep::Launch("vscode".into()),
+                MacroStep::Media(MediaAction::PlayPause),
+            ],
+        )
+        .unwrap();
         let acts = p.authorize(&Command::RunMacro("work".into())).unwrap();
         assert_eq!(acts.len(), 3);
         // Removing the app removes macros that depend on it.

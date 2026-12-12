@@ -2,6 +2,11 @@
 
 <h1 align="center">ZENTRA</h1>
 <p align="center">Give every device a new purpose.</p>
+<p align="center">
+  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/protocol.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/protocol.yml/badge.svg" alt="Protocol tests"></a>
+  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/rust-core.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/rust-core.yml/badge.svg" alt="Rust core"></a>
+  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/desktop-ui.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/desktop-ui.yml/badge.svg" alt="Desktop UI"></a>
+</p>
 
 ZENTRA is an open-source app pair that turns an old Android phone or tablet into something useful for your Windows PC: a control panel, a security camera, a personal file server or a wireless webcam. Everything stays on your local network. There are no accounts and no cloud.
 
@@ -44,7 +49,7 @@ scripts/test-all.sh Runs every suite that doesn't need Android or Windows
 ```
 
 ## Developing
-See [docs/development/ENVIRONMENT.md](docs/development/ENVIRONMENT.md). Quick check: `./scripts/test-all.sh`.
+Open the repo in **GitHub Codespaces** for a ready-made Node + Rust environment. See [Cloud development](docs/development/CLOUD_DEVELOPMENT.md). For a local setup, see [ENVIRONMENT.md](docs/development/ENVIRONMENT.md). Quick check: `./scripts/test-all.sh`.
 
 ## Roadmap
 Phase 3 communication (Kotlin + Rust) → Phase 4 PC Control → Phase 5 Personal Cloud → Phase 6 Security Camera → Phase 7 Wireless Webcam → Phase 8 hardening → Phase 9 APK + Windows installer.

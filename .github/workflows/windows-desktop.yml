@@ -1,0 +1,66 @@
+name: Windows desktop build (Tauri)
+
+# The Tauri backend (desktop/src-tauri) does not exist yet. Until it does, this job
+# reports "skipped" in its summary instead of pretending to build an installer.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tauri build (unsigned)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for Tauri project
+        id: check
+        shell: bash
+        run: |
+          if [ -f desktop/src-tauri/tauri.conf.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Windows build skipped::No desktop/src-tauri/tauri.conf.json yet. Nothing was built."
+            echo "### ⏭️ Windows desktop build skipped — no Tauri project yet" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.present == 'true'
+        with:
+          node-version: 22
+
+      - name: Install stable Rust
+        if: steps.check.outputs.present == 'true'
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Install dependencies
+        if: steps.check.outputs.present == 'true'
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build installer
+        if: steps.check.outputs.present == 'true'
+        working-directory: desktop
+        run: npx tauri build
+
+      - name: Upload installer
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zentra-windows-installer
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error

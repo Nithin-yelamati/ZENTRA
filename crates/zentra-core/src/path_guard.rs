@@ -49,10 +49,9 @@ pub fn validate_segment(seg: &str) -> Result<(), PathError> {
     if seg == "." || seg == ".." {
         return Err(PathError::Relative);
     }
-    if let Some(c) = seg
-        .chars()
-        .find(|c| matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control())
-    {
+    if let Some(c) = seg.chars().find(|c| {
+        matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control()
+    }) {
         return Err(PathError::ForbiddenChar(c));
     }
     if seg.ends_with(' ') || seg.ends_with('.') {
@@ -68,7 +67,11 @@ pub fn validate_segment(seg: &str) -> Result<(), PathError> {
 /// Validates a logical path. `""` (the root) is accepted only if `allow_root`.
 pub fn validate_logical_path(p: &str, allow_root: bool) -> Result<Vec<&str>, PathError> {
     if p.is_empty() {
-        return if allow_root { Ok(Vec::new()) } else { Err(PathError::RootNotAllowed) };
+        return if allow_root {
+            Ok(Vec::new())
+        } else {
+            Err(PathError::RootNotAllowed)
+        };
     }
     if p.len() > 1024 {
         return Err(PathError::TooLong);
@@ -142,14 +145,29 @@ mod tests {
         for (p, want) in cases {
             assert_eq!(validate_logical_path(p, false).unwrap_err(), *want, "{p:?}");
         }
-        assert_eq!(validate_logical_path(&"x".repeat(256), false).unwrap_err(), PathError::SegmentTooLong);
-        assert_eq!(validate_logical_path(&vec!["a"; 33].join("/"), false).unwrap_err(), PathError::TooManySegments);
-        assert_eq!(validate_logical_path("", false).unwrap_err(), PathError::RootNotAllowed);
+        assert_eq!(
+            validate_logical_path(&"x".repeat(256), false).unwrap_err(),
+            PathError::SegmentTooLong
+        );
+        assert_eq!(
+            validate_logical_path(&vec!["a"; 33].join("/"), false).unwrap_err(),
+            PathError::TooManySegments
+        );
+        assert_eq!(
+            validate_logical_path("", false).unwrap_err(),
+            PathError::RootNotAllowed
+        );
     }
 
     #[test]
     fn accepts_normal_paths() {
-        for p in ["a", "Photos/IMG_0001.jpg", "నితిన్/notes.txt", "con-fig.txt", ".hidden"] {
+        for p in [
+            "a",
+            "Photos/IMG_0001.jpg",
+            "నితిన్/notes.txt",
+            "con-fig.txt",
+            ".hidden",
+        ] {
             assert!(validate_logical_path(p, false).is_ok(), "{p}");
         }
         assert_eq!(validate_logical_path("", true).unwrap(), Vec::<&str>::new());
@@ -174,7 +192,10 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
         std::os::unix::fs::symlink(&outside, root.join("link")).unwrap();
-        assert_eq!(resolve_under(&root, "link/secret.txt", false).unwrap_err(), PathError::EscapesRoot);
+        assert_eq!(
+            resolve_under(&root, "link/secret.txt", false).unwrap_err(),
+            PathError::EscapesRoot
+        );
         std::fs::remove_dir_all(&base).unwrap();
     }
 }

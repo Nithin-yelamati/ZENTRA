@@ -27,7 +27,11 @@ pub struct Manifest {
 impl Manifest {
     pub fn new(size: u64, chunk: u64) -> Self {
         assert!(chunk > 0 && chunk <= MAX_CHUNK);
-        Self { size, chunk, received: BTreeMap::new() }
+        Self {
+            size,
+            chunk,
+            received: BTreeMap::new(),
+        }
     }
 
     /// Record an incoming chunk. Duplicate *identical* chunks are idempotent
@@ -95,7 +99,11 @@ impl Manifest {
 
     /// Progress in [0, 1]. Empty files are complete.
     pub fn progress(&self) -> f64 {
-        if self.size == 0 { 1.0 } else { self.received_bytes() as f64 / self.size as f64 }
+        if self.size == 0 {
+            1.0
+        } else {
+            self.received_bytes() as f64 / self.size as f64
+        }
     }
 }
 

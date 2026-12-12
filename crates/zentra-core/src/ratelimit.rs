@@ -12,7 +12,12 @@ impl TokenBucket {
     /// `capacity` burst size, refilled at `per_second` tokens/s.
     pub fn new(capacity: u32, per_second: f64, now_ms: u64) -> Self {
         assert!(capacity > 0 && per_second > 0.0);
-        Self { capacity: capacity as f64, tokens: capacity as f64, refill_per_ms: per_second / 1000.0, last_ms: now_ms }
+        Self {
+            capacity: capacity as f64,
+            tokens: capacity as f64,
+            refill_per_ms: per_second / 1000.0,
+            last_ms: now_ms,
+        }
     }
 
     fn refill(&mut self, now_ms: u64) {

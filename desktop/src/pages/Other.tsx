@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { LuMonitor, LuMoon, LuSun, LuTriangleAlert } from "react-icons/lu";
 import { Button, ButtonLink, Card, Mark, PageHeader, StatusPill } from "../components/ui";
 import { MODULES, accentClasses } from "../modules/registry";
@@ -65,7 +66,7 @@ export function ModulePage({ id, data }: { id: string; data: RuntimeData }) {
 }
 
 export function Settings({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
-  const opts: Array<[ThemePref, string, JSX.Element]> = [
+  const opts: Array<[ThemePref, string, ReactElement]> = [
     ["light", "Light", <LuSun size={16} />],
     ["dark", "Dark", <LuMoon size={16} />],
     ["system", "Match Windows", <LuMonitor size={16} />],

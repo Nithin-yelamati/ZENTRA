@@ -1,0 +1,62 @@
+name: Android build
+
+# The Android Gradle project does not exist yet (Phase 3). Until it does, this job
+# reports "skipped" in its summary instead of pretending to build anything.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Gradle build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for Gradle project
+        id: check
+        shell: bash
+        run: |
+          if [ -f android/settings.gradle.kts ] || [ -f android/settings.gradle ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Android build skipped::No android/settings.gradle(.kts) yet. Nothing was built."
+            echo "### ⏭️ Android build skipped — no Gradle project yet (Phase 3)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.check.outputs.present == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        if: steps.check.outputs.present == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      # The Android SDK is preinstalled on GitHub's ubuntu-latest runners (ANDROID_HOME is set).
+      - name: Unit tests and debug APK
+        if: steps.check.outputs.present == 'true'
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zentra-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
