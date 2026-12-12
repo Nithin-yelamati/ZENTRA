@@ -13,5 +13,8 @@ for rot in 1 0; do
   echo "$out" | grep -q "^OK (" || { echo "screenshot tests failed (rotation $rot)"; exit 1; }
 done
 mkdir -p ../screens
-adb pull /sdcard/Android/data/com.nithinyelamati.zentra/files/screens/. ../screens/
+# The debug app is debuggable, so run-as can read its private files directory.
+for f in $(adb shell run-as com.nithinyelamati.zentra ls files/screens | tr -d '\r'); do
+  adb exec-out run-as com.nithinyelamati.zentra cat "files/screens/$f" > "../screens/$f"
+done
 ls -la ../screens

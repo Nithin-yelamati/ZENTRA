@@ -73,7 +73,7 @@ class ScreenshotTest {
         val orientation = if (bmp.width > bmp.height) "landscape" else "portrait"
         val w = 1200
         val scaled = Bitmap.createScaledBitmap(bmp, w, w * bmp.height / bmp.width, true)
-        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "screens").apply { mkdirs() }
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "screens").apply { mkdirs() }
         File(dir, "$name-$orientation.png").outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
