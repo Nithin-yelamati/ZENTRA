@@ -16,7 +16,7 @@ pub struct AppDto {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum StepDto {
     Volume { level: u8 },
     Mute { muted: bool },
