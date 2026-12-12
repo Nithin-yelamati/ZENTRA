@@ -28,8 +28,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.14.3"
       - name: Install stable Rust
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -67,7 +65,7 @@ jobs:
           openssl pkcs12 -export -inkey "$RUNNER_TEMP/k.pem" -in "$RUNNER_TEMP/c.pem" \
             -out "$RUNNER_TEMP/client.p12" -passout pass:zentra
           export ZENTRA_CLIENT_P12="$RUNNER_TEMP/client.p12"
-          gradle --no-daemon :protocol:test --tests '*InteropTest*' | tee "$RUNNER_TEMP/kotlin.log"
+          ./gradlew --no-daemon :protocol:test --tests '*InteropTest*' | tee "$RUNNER_TEMP/kotlin.log"
           grep -q 'PASS pinned reconnect' "$RUNNER_TEMP/kotlin.log"
           grep -q 'PASS wrong pin refused' "$RUNNER_TEMP/kotlin.log"
 

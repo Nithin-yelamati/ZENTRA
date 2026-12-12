@@ -1,11 +1,17 @@
-# ZENTRA Android
+# ZENTRA Android (V1: PC Control Panel)
 
-**Status:** not started. This build environment has no Android SDK or Kotlin compiler, so no Android code was written. Unbuildable code would be unverifiable (rule 15).
+| Module | What it is |
+|---|---|
+| `protocol/` | Pure Kotlin/JVM: pairing crypto, `PairingClient` state machine, `ZentraLink` (OkHttp mutual-TLS WebSocket client with pinning and reconnection), message models. Unit-tested on the JVM, and interop-tested in CI against the real Rust server (`InteropTest`). |
+| `app/` | Jetpack Compose app: Android Keystore identity (`PhoneIdentity`), NSD discovery, pairing dialog, dashboard widgets, custom buttons, settings, light and dark themes. |
 
-Planned modules (see `docs/architecture/ARCHITECTURE.md` §2A): `app`, `core`, and `modules/{pc-control,security-camera,personal-cloud,wireless-webcam}`.
+minSdk 26 (Android 8.0), targetSdk 35. Build with JDK 17:
 
-First tasks on a machine with Android Studio:
-1. Create the Gradle project: minSdk 26, targetSdk 35, Kotlin, Compose BOM, version catalog.
-2. `core`: Keystore identity certificate, Ktor CIO TLS server, NsdManager advertiser, pairing state machine.
-3. Port the pairing crypto and make it pass `communication/protocol/test-vectors.json` in a JVM unit test.
-4. Run the reference desktop client (`communication/reference`) against the phone as an interop test.
+```bash
+./gradlew :protocol:test            # unit tests (crypto vectors, pairing, messages)
+./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+```
+
+The Android SDK comes preinstalled on GitHub's Ubuntu runners. Locally, use Android Studio or set `ANDROID_HOME`.
+
+**Release signing:** V1 release APKs are signed with the build machine's debug key so they install directly. Add a real keystore (CI secret) before publishing to a store, or before relying on in-place updates.

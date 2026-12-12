@@ -31,16 +31,14 @@ jobs:
           java-version: 17
 
       # The Android SDK is preinstalled on GitHub's ubuntu-latest runners (ANDROID_HOME is set).
-      - name: Set up Gradle 8.14.3
+      - name: Set up Gradle (wrapper, cached)
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.14.3"
 
       - name: Protocol unit tests (crypto vectors, pairing state machine, messages)
-        run: gradle --no-daemon :protocol:test
+        run: ./gradlew --no-daemon :protocol:test
 
       - name: Build debug and release APKs
-        run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
@@ -49,14 +47,3 @@ jobs:
           path: android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
-      - name: Generate Gradle wrapper files
-        run: gradle --no-daemon wrapper --gradle-version 8.14.3 --distribution-type bin
-
-      - name: Upload Gradle wrapper (to commit into the repo)
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-wrapper
-          path: |
-            android/gradlew
-            android/gradlew.bat
-            android/gradle/wrapper/

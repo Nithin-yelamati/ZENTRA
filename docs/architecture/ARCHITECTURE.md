@@ -1,5 +1,7 @@
 # ZENTRA Architecture
 
+> **V1 note (PC Control Panel):** in V1 the Windows PC runs the server (`crates/zentra-link`) and the phone connects to it (ADR-010). Everything below about pairing, pinning and validation still applies; only the direction is reversed. V1 ships only the PC Control Panel module.
+
 > Status: Phase 1 design. Sections marked **[verified]** are backed by code and tests in this repository. Everything else is design that has not yet been built or run.
 
 ## 1. System overview

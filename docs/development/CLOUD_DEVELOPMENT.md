@@ -48,7 +48,9 @@ If you later want the SDK inside a codespace anyway, add it as an opt-in second 
 | `protocol.yml` | ubuntu | Typecheck, 16 tests, and a check that the test vectors are up to date |
 | `rust-core.yml` | ubuntu + windows | `cargo fmt --check`, clippy with `-D warnings`, 16 tests |
 | `desktop-ui.yml` | ubuntu | `tsc` + `vite build` of the React UI |
-| `android.yml` | ubuntu | **Skips** (with a notice) until `android/settings.gradle.kts` exists |
-| `windows-desktop.yml` | windows | **Skips** (with a notice) until `desktop/src-tauri/tauri.conf.json` exists |
+| `android.yml` | ubuntu | Kotlin protocol unit tests, then debug and release APKs (artifact `zentra-android-apks`) |
+| `windows-desktop.yml` | windows | Controls unit tests, then the Tauri NSIS installer (artifact `zentra-windows-installer`) |
+| `interop.yml` | ubuntu | zentra-link fmt, clippy and tests, then the real Rust server paired with the TypeScript reference client and the Kotlin phone client |
+| `release.yml` | ubuntu + windows | On a `v*` tag: builds the APK and installer and attaches them to a GitHub Release |
 
 All workflows use `permissions: contents: read`, need no secrets, and are free on public repositories.

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-## ADR-001 — Android is the server; the desktop is always the client
+## ADR-001 — Android is the server; the desktop is always the client *(superseded for V1 by ADR-010)*
 **Context:** Three of the four modules expose phone hardware. Windows prompts for firewall access whenever an app listens on an inbound port.
 **Decision:** The phone listens and the desktop dials out. PC Control reuses the same socket in the opposite direction.
 **Consequences:** No inbound port on the PC. A phone can serve several paired PCs. The phone must keep a foreground service running while it is in use.
@@ -40,3 +40,18 @@
 
 ## ADR-009 — No mocks in production code paths
 **Decision:** The UI reads only from the runtime service. When it has nothing to read, it shows empty, unavailable or error states. Development previews must be visibly labelled `DEV PREVIEW`, and sample data lives only under `desktop/src/dev/` or `tests/`.
+
+## ADR-010 — V1 (PC Control Panel): the PC is the server, the phone connects
+**Context:** V1 ships only the PC Control Panel. In this module the phone is the controller and the PC owns everything being controlled. PhoneBox, a mature MIT-licensed project in this space, also puts the server on the computer. With Android as the server, the phone would need a TLS server backed by a Keystore key and would have to keep listening in the background.
+**Decision:** The Windows companion (`crates/zentra-link`) listens on TCP 47800 and advertises `_zentra._tcp` over mDNS. The phone dials out with OkHttp. **The pairing protocol is unchanged:** the phone takes the "client" (initiator) role and the PC takes the "server" (responder) role from PROTOCOL.md §4, with the same commitment, SAS and pinning.
+**Consequences:**
+* Simpler Android code and better battery life. The phone has no listener and connects only while the app is in use.
+* Windows asks once for firewall permission. Guidance is to allow private networks only.
+* The PC only allows pairing while the user has the *Pair a phone* window open. Otherwise `pair.hello` gets `permission_denied`. This replaces "phone shows pairing mode" from ADR-001.
+* The camera, cloud and webcam modules (out of V1 scope) can revisit the direction per module. The protocol is symmetric enough to allow it.
+
+## ADR-011 — rustls with the ring provider
+**Decision:** `zentra-link` uses rustls 0.23 with `ring` instead of the default `aws-lc-rs`, so the Windows build needs no CMake or NASM. rustls marks `ring::default_provider` deprecated only because it lacks post-quantum key exchange. TLS 1.3 with classical ECDHE (X25519/P-256) is still used. Revisit when a PQ-capable provider builds cleanly on Windows CI.
+
+## ADR-012 — Phone-side customisation stays on the phone; macros live on the PC
+**Decision:** Dashboard layout and custom buttons are stored on the phone (SharedPreferences). Buttons can only trigger fixed actions: media keys, volume steps, mute, or an approved app or macro *by ID*. Macros, including key combinations, are created and approved on the PC and validated by `zentra_core::command::Policy`. A compromised or stolen phone therefore can't make the PC press arbitrary keys or run arbitrary programs.

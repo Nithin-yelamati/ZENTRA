@@ -3,59 +3,67 @@
 <h1 align="center">ZENTRA</h1>
 <p align="center">Give every device a new purpose.</p>
 <p align="center">
-  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/protocol.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/protocol.yml/badge.svg" alt="Protocol tests"></a>
+  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/android.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/android.yml/badge.svg" alt="Android build"></a>
+  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/windows-desktop.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/windows-desktop.yml/badge.svg" alt="Windows build"></a>
+  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/interop.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/interop.yml/badge.svg" alt="Interop tests"></a>
   <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/rust-core.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/rust-core.yml/badge.svg" alt="Rust core"></a>
-  <a href="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/desktop-ui.yml"><img src="https://github.com/Nithin-yelamati/ZENTRA/actions/workflows/desktop-ui.yml/badge.svg" alt="Desktop UI"></a>
 </p>
 
-ZENTRA is an open-source app pair that turns an old Android phone or tablet into something useful for your Windows PC: a control panel, a security camera, a personal file server or a wireless webcam. Everything stays on your local network. There are no accounts and no cloud.
+**ZENTRA V1 turns an old Android phone into a wireless control panel for your Windows PC.** You get live system stats, volume and media controls, one-tap app shortcuts, macros and your own custom buttons, over an encrypted connection on your own Wi-Fi. There's no account, no cloud and nothing to subscribe to.
 
-> **Project status: early development (Phase 1–2 of 9).** ZENTRA can't be installed yet. What exists today is the architecture, the security protocol (implemented and tested as a reference), the desktop security core in Rust, and the desktop UI shell. See [the checklist](docs/development/IMPLEMENTATION_CHECKLIST.md) for exactly what is done.
+> **Status: V1 beta.** The Android APK and the Windows installer build automatically, and the connection and security code is tested end to end in CI. Testing on a real phone and PC is still in progress. See [what has and hasn't been verified](#what-is-verified).
 
-## Modules
-| Module | What it does | Platform limits |
-|---|---|---|
-| **PC Control Panel** | Live CPU, RAM, storage and battery on the phone; volume, media keys, launching apps you've allowed, macros | Temperature shown only where the hardware exposes it |
-| **Security Camera** | Live view, recording to the phone, snapshots, motion alerts, multiple cameras | Some phones stop the camera with the screen off |
-| **Personal Cloud** | Browse, upload and download files on the phone, with resumable transfers | Uses a folder you pick on the phone, never the whole storage |
-| **Wireless Webcam** | Phone camera in a preview window, over Wi-Fi or USB | Appearing as a camera in other apps needs the optional virtual camera (Windows 11 only) |
-
-## How it fits together
-```
-Windows PC  ── mutual TLS + WebSocket (pinned certificates) ──►  Android phone
-(Tauri 2: React UI + Rust)       Wi-Fi LAN or USB (adb forward)    (Kotlin, Compose, CameraX)
-```
-The phone is the server and the PC always dials out, so no ports open on your PC. Pairing works like Bluetooth: both screens show a 6-digit code, and you confirm they match. Details: [Architecture](docs/architecture/ARCHITECTURE.md) · [Protocol](communication/protocol/PROTOCOL.md) · [Threat model](docs/security/THREAT_MODEL.md).
-
-## Screenshots
-Desktop UI shell, with no devices paired. Rendered from the offline browser preview, so it shows the honest "service not running" state.
-
-| Light | Dark |
+## What it does
+| On your phone | On your PC |
 |---|---|
-| ![Home, light](docs/screenshots/home-1440-light.png) | ![Home, dark](docs/screenshots/home-1440-dark.png) |
+| Live **CPU, memory, storage and network** widgets | Real stats from the system, refreshed every second while a phone is connected |
+| **Volume** slider, step buttons and mute | Controls the default Windows audio output |
+| **Media** play/pause, next, previous and stop | Works with any app that responds to media keys (Spotify, YouTube in a browser, VLC…) |
+| **App shortcuts** | Only programs you approve on the PC. The phone can't send paths or commands |
+| **Macros** | Created on the PC: steps like *set volume, open app, press Ctrl+Shift+Esc, wait* |
+| **Custom buttons** with your own labels and colours | — |
+| **Customisable dashboard**: reorder or hide widgets, portrait and landscape | Phone management: see who's connected, remove a phone instantly |
+| Connection status with automatic reconnection | Runs in the system tray. Closing the window keeps phones connected |
+| Light and dark themes | Light and dark themes |
 
-Screenshots of the full app connected to a phone will replace these once Phases 3–4 are done.
+## Install
+1. **PC (Windows 10/11):** download `ZENTRA-…-windows-setup.exe` from [Releases](https://github.com/Nithin-yelamati/ZENTRA/releases) and run it. No admin rights are needed. Allow ZENTRA on **private** networks when Windows asks.
+2. **Phone (Android 8.0+):** download `ZENTRA-…-android.apk` from the same page and install it. Android asks you to allow installs from your browser or file manager.
+3. **Pair:** on the PC, choose **Pair a phone**. On the phone, tap your PC (or type the address the PC shows). Check that **both screens show the same 6-digit code**, then confirm on both.
 
-## Repository layout
+Full guide: [docs/installation](docs/installation/README.md). Problems: [troubleshooting](docs/troubleshooting/README.md).
+
+## How it works
 ```
-android/            Kotlin app (not yet started; needs Android Studio)
-desktop/            Tauri 2 + React + Tailwind UI      ← UI shell built
-crates/zentra-core/ Rust security core, std-only       ← built + tested
-communication/
-  protocol/         Spec, message catalogue, test vectors
-  reference/        Executable reference implementation  ← built + tested
-docs/               Architecture, security, setup, troubleshooting
-scripts/test-all.sh Runs every suite that doesn't need Android or Windows
+Android phone (Kotlin, Compose)  ── mutual TLS + WebSocket, pinned certificates ──►  Windows PC (Tauri 2, Rust, React)
+  Keystore identity, NSD discovery        LAN only · port 47800 · mDNS _zentra._tcp        zentra-link server, DPAPI-protected identity
 ```
+* **Pairing** works like Bluetooth numeric comparison. Each side commits to a random value, both screens show a code derived from both device certificates, and you confirm the codes match. Someone sitting between the two devices produces different codes. ([protocol](communication/protocol/PROTOCOL.md), [threat model](docs/security/THREAT_MODEL.md))
+* **After pairing**, each device accepts only the other's exact certificate.
+* **Commands are allowlisted** on the PC by `zentra-core`. Apps and macros run only if the PC owner approved them, and nothing is ever passed to a shell.
 
-## Developing
-Open the repo in **GitHub Codespaces** for a ready-made Node + Rust environment. See [Cloud development](docs/development/CLOUD_DEVELOPMENT.md). For a local setup, see [ENVIRONMENT.md](docs/development/ENVIRONMENT.md). Quick check: `./scripts/test-all.sh`.
+## What is verified
+| | How |
+|---|---|
+| ✅ Pairing crypto identical in TypeScript, Rust and Kotlin | Shared test vectors in all three |
+| ✅ Phone client ↔ PC server over real TLS | CI runs the Kotlin client and the TypeScript reference against the real Rust server: pairing, metrics, config, commands, allowlist refusal, pinned reconnect, wrong-pin rejection |
+| ✅ MITM detection, rejection, rate limiting, revocation, path and command validation | Unit and integration tests (TypeScript, Rust, Kotlin) |
+| ✅ APK and Windows installer build | `android.yml`, `windows-desktop.yml` (installer is about 1.9 MB) |
+| ⏳ Real phone ↔ real PC: Keystore TLS, discovery, audio, media keys, app launch, tray | Needs physical testing. See [the test plan](docs/testing/PHYSICAL_TEST_PLAN.md) |
 
-## Roadmap
-Phase 3 communication (Kotlin + Rust) → Phase 4 PC Control → Phase 5 Personal Cloud → Phase 6 Security Camera → Phase 7 Wireless Webcam → Phase 8 hardening → Phase 9 APK + Windows installer.
+## Repository
+```
+android/            Android app (app/) and the pure-Kotlin protocol client (protocol/)
+desktop/            Windows companion: React UI (src/) + Tauri/Rust (src-tauri/)
+crates/zentra-link  PC-side TLS server, pairing responder, control sessions
+crates/zentra-core  Command allowlist, macro validation, rate limiting, path guard (std only)
+communication/      Protocol spec, message catalogue, test vectors, TypeScript reference
+docs/               Architecture, decisions, security, installation, testing
+```
+Develop in the browser with **GitHub Codespaces** ([guide](docs/development/CLOUD_DEVELOPMENT.md)). Android and Windows builds run in GitHub Actions.
 
-## Security
-Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+## Scope
+V1 is the PC Control Panel only. Security Camera, Personal Cloud and Wireless Webcam stay on the roadmap and aren't in this release.
 
-## License
-[MIT](LICENSE)
+## Credits and licence
+Functionality was inspired by [PhoneBox](https://github.com/ersinkoc/phonebox) (MIT). No PhoneBox code or design was copied. ZENTRA is [MIT licensed](LICENSE). Report security issues privately, as described in [SECURITY.md](SECURITY.md).
