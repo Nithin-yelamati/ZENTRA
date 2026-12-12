@@ -64,6 +64,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -183,7 +184,8 @@ fun DashboardContent(ui: DashboardUi, actions: DashboardActions, modifier: Modif
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
         Column(Modifier.fillMaxSize()) {
             Header(ui, editing, landscape, onEdit = { editing = !editing }, onSettings = actions.onSettings)
@@ -200,6 +202,7 @@ fun DashboardContent(ui: DashboardUi, actions: DashboardActions, modifier: Modif
             }
             if (landscape) LandscapeBody(visible, editing, tile) else PortraitBody(visible, editing, tile)
         }
+    }
     }
 
     editButton?.let { b ->
@@ -283,14 +286,14 @@ private fun Header(ui: DashboardUi, editing: Boolean, landscape: Boolean, onEdit
         Column(Modifier.weight(1f)) {
             Text(
                 ui.config?.pcName ?: ui.settings.pc?.name ?: "Your PC",
-                style = if (landscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             StatusPill(ui.state)
         }
         Text(
             DateFormat.getTimeInstance(DateFormat.SHORT).format(now),
-            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+            style = (if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall).copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
@@ -395,7 +398,11 @@ private fun CpuTile(m: PcMetrics?, history: List<Float>, modifier: Modifier) {
 @Composable
 private fun MemoryTile(m: PcMetrics?, modifier: Modifier) {
     val f = m?.let { it.ramUsed.toFloat() / it.ramTotal }
-    GaugeTile(Icons.Rounded.Memory, ZViolet, "Memory", f, f?.let { "%.0f%%".format(it * 100) } ?: "—", m?.let { "${bytes(it.ramUsed)} of ${bytes(it.ramTotal)}" }, modifier)
+    GaugeTile(Icons.Rounded.Memory, ZViolet, "Memory", f, f?.let { "%.0f%%".format(it * 100) } ?: "—", null, modifier) {
+        Box(Modifier.fillMaxWidth().height(22.dp), contentAlignment = Alignment.Center) {
+            Text(m?.let { "${bytes(it.ramUsed)} of ${bytes(it.ramTotal)}" } ?: "", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
 }
 
 @Composable

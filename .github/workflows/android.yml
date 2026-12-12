@@ -72,7 +72,7 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
-          profile: pixel_4
+          profile: pixel_c
           disable-animations: true
           script: bash android/scripts/screens.sh
       - name: Print screenshots (base64, for review from the log)

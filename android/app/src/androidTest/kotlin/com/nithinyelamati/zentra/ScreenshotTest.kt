@@ -4,7 +4,13 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nithinyelamati.zentra.data.Accent
@@ -64,12 +70,20 @@ class ScreenshotTest {
         netHistory = List(60) { (600 + 400 * sin(it / 4.0)).toLong().coerceAtLeast(0) to (800 + 300 * sin(it / 6.0)).toLong().coerceAtLeast(0) },
     )
 
-    private fun shoot(name: String, theme: ThemePref, state: LinkState = ui.state) {
-        rule.setContent { ZentraTheme(theme) { DashboardContent(ui.copy(state = state), DashboardActions()) } }
+    /**
+     * Renders into a phone-sized frame (dp), so landscape and portrait can both be captured on
+     * one large-screen emulator without rotating it. 891×411 dp is a Vivo S1 Pro in landscape.
+     */
+    private fun shoot(name: String, theme: ThemePref, state: LinkState = ui.state, width: Dp = 891.dp, height: Dp = 411.dp) {
+        rule.setContent {
+            Box(Modifier.size(width, height).testTag("frame")) {
+                ZentraTheme(theme) { DashboardContent(ui.copy(state = state), DashboardActions()) }
+            }
+        }
         rule.waitForIdle()
         Thread.sleep(800) // let gauge animations settle
         rule.waitForIdle()
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        val bmp = rule.onNodeWithTag("frame").captureToImage().asAndroidBitmap()
         val orientation = if (bmp.width > bmp.height) "landscape" else "portrait"
         val w = 1200
         val scaled = Bitmap.createScaledBitmap(bmp, w, w * bmp.height / bmp.width, true)
@@ -77,9 +91,11 @@ class ScreenshotTest {
         File(dir, "$name-$orientation.png").outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun dashboardLight() = shoot("dashboard-light", ThemePref.LIGHT)
+    @Test fun landscapeLight() = shoot("dashboard-light", ThemePref.LIGHT)
 
-    @Test fun dashboardDark() = shoot("dashboard-dark", ThemePref.DARK)
+    @Test fun landscapeDark() = shoot("dashboard-dark", ThemePref.DARK)
 
-    @Test fun dashboardReconnecting() = shoot("dashboard-reconnecting", ThemePref.DARK, LinkState.Reconnecting("DESKTOP-366EANI", 4000, "Can't reach the PC"))
+    @Test fun landscapeReconnecting() = shoot("dashboard-reconnecting", ThemePref.DARK, LinkState.Reconnecting("DESKTOP-366EANI", 4000, "Can't reach the PC"))
+
+    @Test fun portraitDark() = shoot("dashboard-dark", ThemePref.DARK, width = 393.dp, height = 780.dp)
 }
