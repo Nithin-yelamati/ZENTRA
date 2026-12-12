@@ -2,31 +2,39 @@ import { useEffect, useState } from "react";
 import { Shell, type Route } from "../layouts/Shell";
 import { useRuntime } from "../hooks/useRuntime";
 import { useTheme } from "../hooks/useTheme";
+import { on } from "../services/runtime";
 import { Home } from "../pages/Home";
-import { Devices, Help, ModulePage, Settings } from "../pages/Other";
+import { Devices } from "../pages/Devices";
+import { Apps } from "../pages/Apps";
+import { Macros } from "../pages/Macros";
+import { Help, Settings } from "../pages/Settings";
 
-function readRoute(): Route {
-  const r = location.hash.replace(/^#\/?/, "");
-  return (r === "" ? "home" : r) as Route;
+const ROUTES: Route[] = ["home", "devices", "apps", "macros", "settings", "help"];
+
+function readHash(): { route: Route; pair: boolean } {
+  const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
+  return { route: (ROUTES as string[]).includes(path) ? (path as Route) : "home", pair: query === "pair" };
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>(readRoute);
-  const data = useRuntime();
+  const [loc, setLoc] = useState(readHash);
+  const rt = useRuntime();
   const theme = useTheme();
   useEffect(() => {
-    const on = () => setRoute(readRoute());
-    addEventListener("hashchange", on);
-    return () => removeEventListener("hashchange", on);
+    const onHash = () => setLoc(readHash());
+    addEventListener("hashchange", onHash);
+    const unsub = on<string>("zentra-navigate", (to) => { if (to === "pair") location.hash = "#/devices?pair"; });
+    return () => { removeEventListener("hashchange", onHash); unsub.then((u) => u()); };
   }, []);
 
   let page;
-  if (route === "home") page = <Home data={data} />;
-  else if (route === "devices") page = <Devices data={data} />;
-  else if (route === "settings") page = <Settings theme={theme.pref} setTheme={theme.set} />;
-  else if (route === "help") page = <Help />;
-  else if (route.startsWith("module/")) page = <ModulePage id={route.slice(7)} data={data} />;
-  else page = <Home data={data} />;
-
-  return <Shell route={route} runtime={data.state}>{page}</Shell>;
+  switch (loc.route) {
+    case "devices": page = <Devices rt={rt} startPairing={loc.pair} onPairingClosed={() => { if (loc.pair) location.hash = "#/devices"; }} />; break;
+    case "apps": page = <Apps rt={rt} />; break;
+    case "macros": page = <Macros rt={rt} />; break;
+    case "settings": page = <Settings rt={rt} theme={theme.pref} setTheme={theme.set} />; break;
+    case "help": page = <Help />; break;
+    default: page = <Home rt={rt} />;
+  }
+  return <Shell route={loc.route} status={rt.status} available={rt.available}>{page}</Shell>;
 }

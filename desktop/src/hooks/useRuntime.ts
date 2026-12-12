@@ -1,25 +1,54 @@
-import { useEffect, useState } from "react";
-import { runtime, runtimeState, type ActivityItem, type Device, type RuntimeState } from "../services/runtime";
+import { useCallback, useEffect, useState } from "react";
+import { api, inTauri, on, type Activity, type Device, type Stats, type Status } from "../services/runtime";
 
-export interface RuntimeData {
-  state: RuntimeState;
-  devices: Device[];
-  activity: ActivityItem[];
-  loading: boolean;
-}
+/** Status, devices and activity, refreshed by backend events (no polling). */
+export function useRuntime() {
+  const [status, setStatus] = useState<Status | null>(null);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-/** Loads devices and activity from the desktop runtime. Empty arrays mean "none", never "sample". */
-export function useRuntime(): RuntimeData {
-  const initial = runtimeState();
-  const [data, setData] = useState<RuntimeData>({ state: initial, devices: [], activity: [], loading: initial.kind === "ready" });
-  useEffect(() => {
-    if (initial.kind !== "ready") return;
-    let alive = true;
-    Promise.all([runtime.listDevices(), runtime.recentActivity()])
-      .then(([devices, activity]) => alive && setData({ state: initial, devices, activity, loading: false }))
-      .catch((e: unknown) => alive && setData({ state: { kind: "error", message: String(e) }, devices: [], activity: [], loading: false }));
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const refresh = useCallback(async () => {
+    if (!inTauri) return;
+    try {
+      const s = await api.status();
+      setStatus(s);
+      setActivity(await api.activity());
+      if (s.running) setDevices(await api.devices());
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
   }, []);
-  return data;
+
+  useEffect(() => {
+    refresh();
+    const subs = [
+      on("zentra-status", refresh),
+      on("zentra-devices", refresh),
+      on<Activity>("zentra-activity", (a) => setActivity((prev) => [a, ...prev].slice(0, 50))),
+    ];
+    return () => { subs.forEach((p) => p.then((u) => u())); };
+  }, [refresh]);
+
+  return { status, devices, activity, error, refresh, available: inTauri };
 }
+
+/** Live PC stats while the dashboard is visible (local IPC, 1 Hz, paused when hidden). */
+export function useStats(enabled: boolean) {
+  const [stats, setStats] = useState<Stats | null>(null);
+  useEffect(() => {
+    if (!enabled || !inTauri) return;
+    let alive = true;
+    const tick = async () => {
+      if (document.visibilityState !== "visible") return;
+      try { const s = await api.stats(); if (alive) setStats(s); } catch { /* shown via status */ }
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => { alive = false; clearInterval(t); };
+  }, [enabled]);
+  return stats;
+}
+
+export type RuntimeData = ReturnType<typeof useRuntime>;

@@ -17,7 +17,9 @@ const bad = (raw: string, why: RegExp) => {
 test("valid messages pass", () => {
   for (const raw of [
     env("pc.volume.set", { level: 40 }),
-    env("pc.metrics", { cpu: 12.5, ramUsed: 4e9, ramTotal: 16e9, disks: [{ mount: "C:", total: 5e11, free: 1e11 }] }),
+    env("pc.metrics", { cpu: 12.5, ramUsed: 4e9, ramTotal: 16e9, disks: [{ mount: "C:", total: 5e11, free: 1e11 }], netRx: 1200, netTx: 300, volume: 40, muted: false }),
+    env("pc.config", { pcName: "Nithin-PC", apps: [{ id: "vscode", name: "VS Code" }], macros: [{ id: "focus", name: "Focus mode" }] }),
+    env("pair.hello", { name: "Vivo S1 Pro", platform: "android", commit: "a".repeat(64) }),
     env("fs.list", { path: "" }),
     env("fs.list", { path: "Photos/2026/Goa trip" }),
     env("fs.delete", { path: "old.txt", confirm: true }),
@@ -42,6 +44,8 @@ test("payload rejections", () => {
   bad(env("pc.volume.set", {}), /missing/);
   bad(env("pc.volume.set", { level: 1, extra: 1 }), /unexpected field/);
   bad(env("pc.media", { action: "shutdown" }), /allowed value/);
+  bad(env("pc.metrics", { cpu: 1, ramUsed: 1, ramTotal: 2, disks: [] }), /netRx: missing/);
+  bad(env("pc.config", { pcName: "x", apps: [{ id: "../x", name: "x" }], macros: [] }), /bad format/);
   bad(env("pc.app.launch", { appId: "C:\\Windows\\System32\\cmd.exe" }), /bad format/);
   bad(env("pc.app.launch", { appId: "calc", args: "/c del" }), /unexpected field/);
   bad(env("fs.delete", { path: "a.txt" }), /missing/);

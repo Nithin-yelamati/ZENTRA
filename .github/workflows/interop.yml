@@ -1,0 +1,76 @@
+name: Link interop (Rust server × TypeScript and Kotlin clients)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interop:
+    name: zentra-link tests and cross-language pairing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Install stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+
+      - name: zentra-link fmt, clippy, unit tests
+        working-directory: crates/zentra-link
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - name: Start the real zentra-link server (pairing auto-accepted on the PC side)
+        working-directory: crates/zentra-link
+        run: |
+          cargo build --example interop-server
+          ./target/debug/examples/interop-server 0 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do grep -q '^READY' "$RUNNER_TEMP/server.log" && break; sleep 1; done
+          read -r _ PORT FP < <(grep '^READY' "$RUNNER_TEMP/server.log")
+          test -n "$PORT" && test -n "$FP"
+          echo "ZENTRA_INTEROP_PORT=$PORT" >> "$GITHUB_ENV"
+          echo "ZENTRA_INTEROP_FP=$FP" >> "$GITHUB_ENV"
+
+      - name: TypeScript reference client pairs and controls (conformance oracle)
+        working-directory: communication/reference
+        run: |
+          npm install --no-audit --no-fund
+          npx tsx scripts/interop-client.ts "$ZENTRA_INTEROP_PORT" "$ZENTRA_INTEROP_FP"
+
+      - name: Kotlin phone client pairs, controls and reconnects pinned
+        working-directory: android
+        run: |
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+            -keyout "$RUNNER_TEMP/k.pem" -out "$RUNNER_TEMP/c.pem" -days 2 -subj /CN=zentra-kotlin-interop
+          openssl pkcs12 -export -inkey "$RUNNER_TEMP/k.pem" -in "$RUNNER_TEMP/c.pem" \
+            -out "$RUNNER_TEMP/client.p12" -passout pass:zentra
+          export ZENTRA_CLIENT_P12="$RUNNER_TEMP/client.p12"
+          gradle --no-daemon :protocol:test --tests '*InteropTest*' | tee "$RUNNER_TEMP/kotlin.log"
+          grep -q 'PASS pinned reconnect' "$RUNNER_TEMP/kotlin.log"
+          grep -q 'PASS wrong pin refused' "$RUNNER_TEMP/kotlin.log"
+
+      - name: Server log
+        if: always()
+        run: cat "$RUNNER_TEMP/server.log" || true

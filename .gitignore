@@ -21,3 +21,5 @@ coverage/
 *.key
 *.p12
 *.pfx
+# Tauri generated schemas
+desktop/src-tauri/gen/

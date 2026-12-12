@@ -22,6 +22,12 @@ await build({
   jsx: "automatic",
   minify: true,
   nodePaths,
+  // Offline preview only: the Tauri packages are replaced by stand-ins that report "not in Tauri".
+  alias: {
+    "@tauri-apps/api/core": join(root, "scripts/preview-shims/tauri-core.js"),
+    "@tauri-apps/api/event": join(root, "scripts/preview-shims/tauri-event.js"),
+    "@tauri-apps/plugin-dialog": join(root, "scripts/preview-shims/tauri-dialog.js"),
+  },
   define: { "process.env.NODE_ENV": '"production"' },
   logLevel: "warning",
 });

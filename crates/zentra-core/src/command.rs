@@ -143,6 +143,88 @@ pub enum MacroStep {
     Media(MediaAction),
     Launch(String),
     DelayMs(u32),
+    /// A key combination chosen by the PC owner, e.g. ["ctrl", "shift", "esc"].
+    Keys(Vec<String>),
+}
+
+/// Key names allowed in macro key combinations. The platform layer maps them to
+/// virtual-key codes; anything else is rejected when the macro is saved.
+pub const KEY_NAMES: &[&str] = &[
+    "ctrl",
+    "shift",
+    "alt",
+    "win",
+    "tab",
+    "esc",
+    "enter",
+    "space",
+    "backspace",
+    "delete",
+    "home",
+    "end",
+    "pageup",
+    "pagedown",
+    "up",
+    "down",
+    "left",
+    "right",
+    "printscreen",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "k",
+    "l",
+    "m",
+    "n",
+    "o",
+    "p",
+    "q",
+    "r",
+    "s",
+    "t",
+    "u",
+    "v",
+    "w",
+    "x",
+    "y",
+    "z",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f11",
+    "f12",
+];
+
+pub const MAX_COMBO_KEYS: usize = 4;
+
+pub fn valid_combo(keys: &[String]) -> bool {
+    !keys.is_empty()
+        && keys.len() <= MAX_COMBO_KEYS
+        && keys.iter().all(|k| KEY_NAMES.contains(&k.as_str()))
 }
 
 /// A launch the platform layer may execute directly (CreateProcessW / posix_spawn, no shell).
@@ -159,6 +241,7 @@ pub enum Action {
     Media(MediaAction),
     Launch(LaunchPlan),
     Delay(u32),
+    Keys(Vec<String>),
 }
 
 #[derive(Debug, Default)]
@@ -223,6 +306,9 @@ impl Policy {
                         "macro launches an app that is not allowlisted",
                     ))
                 }
+                MacroStep::Keys(k) if !valid_combo(k) => {
+                    return Err(CommandError::BadMacro("unknown key or too many keys"))
+                }
                 MacroStep::DelayMs(d) if *d > MAX_MACRO_DELAY_MS => {
                     return Err(CommandError::BadMacro("delay too long"))
                 }
@@ -254,11 +340,24 @@ impl Policy {
                             MacroStep::Media(a) => Action::Media(*a),
                             MacroStep::Launch(a) => Action::Launch(self.plan(a)?),
                             MacroStep::DelayMs(d) => Action::Delay(*d),
+                            MacroStep::Keys(k) => Action::Keys(k.clone()),
                         })
                     })
                     .collect::<Result<_, CommandError>>()?
             }
         })
+    }
+
+    pub fn apps(&self) -> impl Iterator<Item = (&String, &AppEntry)> {
+        self.apps.iter()
+    }
+
+    pub fn macros(&self) -> impl Iterator<Item = (&String, &Vec<MacroStep>)> {
+        self.macros.iter()
+    }
+
+    pub fn remove_macro(&mut self, id: &str) {
+        self.macros.remove(id);
     }
 
     fn plan(&self, id: &str) -> Result<LaunchPlan, CommandError> {
@@ -377,6 +476,28 @@ mod tests {
             ..ok
         };
         assert!(p.add_app("x", nul).is_err());
+    }
+
+    #[test]
+    fn macro_key_combos_are_validated() {
+        let mut p = policy();
+        let k = |v: &[&str]| MacroStep::Keys(v.iter().map(|s| s.to_string()).collect());
+        assert!(p
+            .add_macro("tm", vec![k(&["ctrl", "shift", "esc"])])
+            .is_ok());
+        assert!(p.add_macro("bad", vec![k(&["ctrl", "rm -rf"])]).is_err());
+        assert!(p.add_macro("bad", vec![k(&[])]).is_err());
+        assert!(p
+            .add_macro("bad", vec![k(&["a", "b", "c", "d", "e"])])
+            .is_err());
+        assert_eq!(
+            p.authorize(&Command::RunMacro("tm".into())).unwrap(),
+            vec![Action::Keys(vec![
+                "ctrl".into(),
+                "shift".into(),
+                "esc".into()
+            ])]
+        );
     }
 
     #[test]

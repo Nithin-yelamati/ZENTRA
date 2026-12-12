@@ -1,25 +1,16 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import type { ModuleId } from "../services/runtime";
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
 
-/** ZENTRA mark: four module tiles. With `active`, unavailable modules are drawn hollow. */
-export function Mark({ size = 28, active }: { size?: number; active?: ModuleId[] }) {
-  const tiles: Array<[ModuleId, string, number, number]> = [
-    ["pc", "#2f6bff", 0, 0],
-    ["cam", "#7a5af8", 1, 0],
-    ["cloud", "#0e9f9a", 0, 1],
-    ["webcam", "#f2685a", 1, 1],
-  ];
+/** ZENTRA mark: four rounded tiles in the brand accents. `dim` draws it hollow (nothing connected). */
+export function Mark({ size = 28, dim = false }: { size?: number; dim?: boolean }) {
+  const tiles: Array<[string, number, number]> = [["#2f6bff", 0, 0], ["#7a5af8", 1, 0], ["#0e9f9a", 0, 1], ["#f2685a", 1, 1]];
   return (
     <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-      {tiles.map(([id, color, x, y]) => {
-        const on = !active || active.includes(id);
-        return (
-          <rect key={id} x={1 + x * 14} y={1 + y * 14} width={12} height={12} rx={4}
-            fill={on ? color : "none"} stroke={color} strokeWidth={on ? 0 : 1.5} opacity={on ? 1 : 0.55} />
-        );
-      })}
+      {tiles.map(([color, x, y]) => (
+        <rect key={color} x={1 + x * 14} y={1 + y * 14} width={12} height={12} rx={4}
+          fill={dim ? "none" : color} stroke={color} strokeWidth={dim ? 1.5 : 0} opacity={dim ? 0.55 : 1} />
+      ))}
     </svg>
   );
 }
@@ -81,7 +72,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Dialog({ open, onClose, title, children, actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(15_20_32/0.45)] p-4" onMouseDown={onClose} role="presentation">
@@ -89,8 +80,20 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
         className="w-full max-w-md rounded-panel border border-line bg-surface p-6 shadow-panel">
         <h2 className="font-display text-lg font-semibold">{title}</h2>
         <div className="mt-3 text-ink-2">{children}</div>
-        <div className="mt-6 flex justify-end"><Button onClick={onClose} autoFocus>Close</Button></div>
+        <div className="mt-6 flex justify-end gap-2">{actions ?? <Button onClick={onClose} autoFocus>Close</Button>}</div>
       </div>
     </div>
   );
 }
+
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <label className="flex flex-col gap-1.5 text-[13px]">
+      <span className="font-medium text-ink">{label}</span>
+      {children}
+      {hint && <span className="text-ink-3">{hint}</span>}
+    </label>
+  );
+}
+
+export const inputClass = "h-9 rounded-control border border-line bg-surface px-3 text-[13.5px] text-ink outline-none focus:border-blue";
