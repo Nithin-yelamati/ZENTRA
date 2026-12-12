@@ -240,17 +240,20 @@ private fun LandscapeBody(visible: List<Widget>, editing: Boolean, tile: @Compos
         }
         if (controls.isNotEmpty()) {
             LazyColumn(Modifier.weight(if (stats.isEmpty()) 1f else 0.44f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(controls, key = { it.name }) { w -> tile(w, Modifier.height(controlHeight(w) + if (editing) EDIT_BAR else 0.dp)) }
+                items(controls, key = { it.name }) { w -> tile(w, Modifier.height(controlHeight(w, compact = true) + if (editing) EDIT_BAR else 0.dp)) }
             }
         }
     }
 }
 
-private fun controlHeight(w: Widget): Dp = when (w) {
-    Widget.MEDIA -> 128.dp
-    Widget.VOLUME -> 108.dp
-    else -> 140.dp
+/** Compact (landscape) media and volume drop their headers so the decks fit on screen too. */
+private fun controlHeight(w: Widget, compact: Boolean = false): Dp = when (w) {
+    Widget.MEDIA -> if (compact) 84.dp else 128.dp
+    Widget.VOLUME -> if (compact) 68.dp else 108.dp
+    else -> 136.dp
 }
+
+private val COMPACT_BELOW = 100.dp
 
 /** Portrait: CPU and memory side by side, everything else full width, scrolling. */
 @Composable
@@ -452,16 +455,16 @@ private fun StorageTile(m: PcMetrics?, modifier: Modifier) {
                     Text("${low.joinToString { it.mount }} almost full", style = MaterialTheme.typography.labelSmall, color = ZBad)
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             when {
                 m == null -> Text("—", style = StatNumber)
                 disks.isEmpty() -> Text("No drives reported", style = MaterialTheme.typography.bodySmall)
-                else -> Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                else -> Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     disks.forEach { d ->
                         val used = if (d.total > 0) (d.total - d.free).toFloat() / d.total else 0f
                         val c = storageColor(used)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.mount, style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(30.dp))
+                            Text(d.mount, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(30.dp))
                             Meter(used, c, Modifier.weight(1f))
                             Text(
                                 "${bytes(d.free)} free",
@@ -486,13 +489,15 @@ private fun MediaTile(connected: Boolean, actions: DashboardActions, modifier: M
         actions.onMedia(a)
     }
     ZCard(modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxSize().padding(14.dp)) {
-            TileHeader(Icons.Rounded.MusicNote, ZCoral, "Media")
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxHeight < COMPACT_BELOW
+        Column(Modifier.fillMaxSize().padding(if (compact) 8.dp else 14.dp)) {
+            if (!compact) TileHeader(Icons.Rounded.MusicNote, ZCoral, "Media")
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalIconButton(onClick = { media("stop") }, enabled = connected, modifier = Modifier.size(40.dp)) { Icon(Icons.Rounded.Stop, "Stop", Modifier.size(20.dp)) }
                 FilledTonalIconButton(onClick = { media("previous") }, enabled = connected, modifier = Modifier.size(52.dp)) { Icon(Icons.Rounded.SkipPrevious, "Previous track") }
                 FilledTonalIconButton(
-                    onClick = { media("play_pause") }, enabled = connected, modifier = Modifier.size(68.dp),
+                    onClick = { media("play_pause") }, enabled = connected, modifier = Modifier.size(if (compact) 64.dp else 68.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = ZCoral, contentColor = Color.White),
                 ) {
                     Row { Icon(Icons.Rounded.PlayArrow, "Play or pause", Modifier.size(24.dp)); Icon(Icons.Rounded.Pause, null, Modifier.size(24.dp)) }
@@ -500,6 +505,7 @@ private fun MediaTile(connected: Boolean, actions: DashboardActions, modifier: M
                 FilledTonalIconButton(onClick = { media("next") }, enabled = connected, modifier = Modifier.size(52.dp)) { Icon(Icons.Rounded.SkipNext, "Next track") }
                 Spacer(Modifier.size(40.dp))
             }
+        }
         }
     }
 }
@@ -511,16 +517,19 @@ private fun VolumeTile(m: PcMetrics?, connected: Boolean, actions: DashboardActi
     val volume = m?.volume
     val muted = m?.muted == true
     val enabled = connected && volume != null
+    val label = when {
+        volume == null -> if (connected && m != null) "No audio device" else "—"
+        muted -> "Muted"
+        else -> "${dragging?.toInt() ?: volume}%"
+    }
     ZCard(modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 4.dp)) {
-            Box(Modifier.padding(end = 8.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxHeight < COMPACT_BELOW
+        Column(Modifier.fillMaxSize().padding(start = if (compact) 6.dp else 14.dp, end = 6.dp, top = if (compact) 0.dp else 14.dp, bottom = if (compact) 0.dp else 4.dp)) {
+            if (!compact) Box(Modifier.padding(end = 8.dp)) {
                 TileHeader(if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, ZBlue, "Volume") {
                     Text(
-                        when {
-                            volume == null -> if (connected && m != null) "No audio device" else "—"
-                            muted -> "Muted"
-                            else -> "${dragging?.toInt() ?: volume}%"
-                        },
+                        label,
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         color = if (muted) ZBad else MaterialTheme.colorScheme.onSurface,
                     )
@@ -547,9 +556,15 @@ private fun VolumeTile(m: PcMetrics?, connected: Boolean, actions: DashboardActi
                     colors = SliderDefaults.colors(thumbColor = ZBlue, activeTrackColor = ZBlue),
                     modifier = Modifier.weight(1f),
                 )
+                if (compact) Text(
+                    label, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    color = if (muted) ZBad else MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End, maxLines = 1,
+                    modifier = Modifier.width(if (volume == null) 96.dp else 44.dp),
+                )
                 IconButton(onClick = { actions.onVolumeStep(-5) }, enabled = enabled) { Text("−", fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
                 IconButton(onClick = { actions.onVolumeStep(5) }, enabled = enabled) { Text("+", fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
             }
+        }
         }
     }
 }
